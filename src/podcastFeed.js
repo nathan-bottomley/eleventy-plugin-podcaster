@@ -8,6 +8,8 @@ export default function (eleventyConfig, options = {}) {
     console.error('[podcaster] Eleventy plugin compatibility: Virtual Templates are required for this plugin — please use Eleventy v3.0 or newer.')
   }
 
+  const episodePostsGlob = options.episodePostsDirectory.split(path.sep).join('/') + '/**'
+
   const podcastFeedPath = path.join(import.meta.dirname, './podcastFeed.njk')
   eleventyConfig.addTemplate('feed.njk', readFileSync(podcastFeedPath, 'utf8'), {
     eleventyExcludeFromCollections: true,
@@ -34,7 +36,7 @@ export default function (eleventyConfig, options = {}) {
 
   eleventyConfig.addCollection('episodePost', (collectionApi) => {
     return collectionApi
-      .getAll()
+      .getFilteredByGlob(episodePostsGlob)
       .filter(item => isEpisodePost(item.data, options))
       // sort order explicit: presence of template data files disrupts it otherwise
       .sort((a, b) => a.date - b.date)
@@ -43,13 +45,13 @@ export default function (eleventyConfig, options = {}) {
   // included for backward compatibility, will be deprecated in 3.0
   eleventyConfig.addCollection('podcastEpisode', (collectionApi) => {
     return collectionApi
-      .getAll()
+      .getFilteredByGlob(episodePostsGlob)
       .filter(item => isEpisodePost(item.data, options))
       .sort((a, b) => a.date - b.date)
   })
 
   eleventyConfig.addCollection('episodePostWithChapters', (collectionApi) => {
-    return collectionApi.getAll().filter(item => isEpisodePost(item.data, options) &&
+    return collectionApi.getFilteredByGlob(episodePostsGlob).filter(item => isEpisodePost(item.data, options) &&
                                          item.data.episode?.chapters &&
                                          typeof item.data.episode.chapters !== 'string')
   })
